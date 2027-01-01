@@ -4,7 +4,8 @@ import { GlassButton } from '../ui/GlassButton'
 import { GlassInput } from '../ui/GlassInput'
 import { VehicleImage } from '../vehicles/VehicleImage'
 
-const VEHICLE_TYPES = ['SEDAN', 'SUV', 'HATCHBACK', 'MUV', 'LUXURY', 'VAN']
+const VEHICLE_TYPES = ['SEDAN', 'SUV', 'HATCHBACK', 'MUV', 'LUXURY', 'VAN', 'CRUISER', 'STREET', 'ADVENTURE', 'SPORT', 'TOURING', 'COMMUTER', 'SCOOTER', 'ELECTRIC', 'PREMIUM']
+const STATUS_OPTIONS = ['AVAILABLE', 'MAINTENANCE', 'INACTIVE']
 const TRANSMISSIONS = ['Automatic', 'Manual']
 const FUEL_TYPES = ['Petrol', 'Diesel', 'Hybrid', 'Electric']
 const CLASS_OPTIONS = ['Hatchback', 'Premium Hatchback', 'Sedan', 'Executive Sedan', 'Luxury Sedan', 'Compact SUV', 'SUV', 'Premium SUV', 'Luxury SUV', 'MUV', 'MPV', 'Van', 'Premium Van', 'Luxury Van', 'Electric', 'Premium Electric', 'Luxury Electric', 'Convertible', 'Sports Car', 'Supercar', 'Off-Road', 'Pickup', 'Commercial Passenger Vehicle']
@@ -42,6 +43,7 @@ export function VehicleForm({
     seats: initialValues.seats || 5,
     transmission: initialValues.transmission || 'Automatic',
     fuelType: initialValues.fuelType || 'Petrol',
+    status: initialValues.status || 'AVAILABLE',
     airConditioning: initialValues.airConditioning !== undefined ? initialValues.airConditioning : true,
     description: initialValues.description || '',
     image: initialValues.image || '',
@@ -232,6 +234,21 @@ export function VehicleForm({
             {FUEL_TYPES.map((f) => (
               <option key={f} value={f}>
                 {f}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="glass-select-group">
+          <span>Availability Status</span>
+          <select
+            value={formData.status}
+            onChange={(e) => updateField('status', e.target.value)}
+            disabled={isSubmitting}
+          >
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s}
               </option>
             ))}
           </select>
