@@ -33,6 +33,18 @@ dist-ssr
 *.sln
 *.sw?
 
+# Eclipse / Spring Tool Suite (STS)
+.project
+**/.project
+.classpath
+**/.classpath
+.settings/
+**/.settings/
+.factorypath
+**/.factorypath
+.springBeans
+.sts4-cache/
+
 # Scratch & temporary artifacts
 scratch/
 backups/
