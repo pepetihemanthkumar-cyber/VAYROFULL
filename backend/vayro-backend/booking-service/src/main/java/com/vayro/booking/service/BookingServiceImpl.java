@@ -19,7 +19,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -46,6 +48,12 @@ public class BookingServiceImpl implements BookingService {
     private final NotificationServiceClient notificationServiceClient;
     private final UserServiceClient userServiceClient;
     private final BigDecimal taxRate;
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired(required = false)
+    public void setTransactionManager(PlatformTransactionManager transactionManager) {
+        this.transactionTemplate = transactionManager != null ? new TransactionTemplate(transactionManager) : null;
+    }
 
     @Autowired
     public BookingServiceImpl(
@@ -83,7 +91,6 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
     public BookingResponse createBooking(BookingCreateRequest request, AuthenticatedUser currentUser, String authToken) {
         verifyUserActive(currentUser, authToken);
         validateBookingDates(request.getPickupDateTime(), request.getReturnDateTime());
@@ -93,9 +100,19 @@ public class BookingServiceImpl implements BookingService {
             throw new InvalidBookingDateException("Pickup date and time cannot be in the past.");
         }
 
-        // Concurrency lock striped by vehicleId (JVM-local synchronization)
+        // Concurrency lock striped by vehicleId (JVM-local synchronization).
+        // Execute the database transaction *inside* the synchronized block so the commit
+        // is durably visible before the next thread acquires the same lock stripe.
         Object lock = getLockStripe(request.getVehicleId());
         synchronized (lock) {
+            if (transactionTemplate != null) {
+                return transactionTemplate.execute(status -> createBookingWithinTransaction(request, currentUser));
+            }
+            return createBookingWithinTransaction(request, currentUser);
+        }
+    }
+
+    private BookingResponse createBookingWithinTransaction(BookingCreateRequest request, AuthenticatedUser currentUser) {
             // 0. Idempotency Check for Duplicate Payment Callbacks / Submissions
             if (request.getPaymentOrderId() != null && !request.getPaymentOrderId().isBlank()) {
                 Optional<Booking> existing = bookingRepository.findByPaymentOrderId(request.getPaymentOrderId().trim());
@@ -239,7 +256,6 @@ public class BookingServiceImpl implements BookingService {
             notificationServiceClient.sendBookingConfirmedNotificationAsync(saved);
 
             return BookingResponse.fromEntity(saved);
-        }
     }
 
     @Override
