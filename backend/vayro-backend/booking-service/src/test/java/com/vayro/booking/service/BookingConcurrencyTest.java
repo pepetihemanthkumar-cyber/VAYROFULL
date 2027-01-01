@@ -59,8 +59,8 @@ class BookingConcurrencyTest {
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger overlapRejectCount = new AtomicInteger(0);
 
-        LocalDateTime pickup = LocalDateTime.of(2026, 11, 1, 10, 0);
-        LocalDateTime dropoff = LocalDateTime.of(2026, 11, 5, 10, 0);
+        LocalDateTime pickup = LocalDateTime.now().plusDays(2).withHour(10).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime dropoff = LocalDateTime.now().plusDays(5).withHour(10).withMinute(0).withSecond(0).withNano(0);
 
         for (int i = 0; i < numThreads; i++) {
             final int threadId = i;
